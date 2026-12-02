@@ -35,6 +35,10 @@ WEBAPP_URL = os.environ.get("WEBAPP_URL", "").strip()
 # Бот добавит его к ссылке (?v=2), и Telegram не сможет взять старую страницу из кэша.
 CACHE_BUSTER = "2"
 
+# Картинка для отчёта: положите файл pic.jpg в ту же папку, где лежит bot.py
+PHOTO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pic.jpg")
+CAPTION_LIMIT = 1024  # максимум символов в подписи к фото в Telegram
+
 NO_DATA = "Скрыто системой"
 LINE = "━━━━━━━━━━━━━━━━━━"
 
@@ -252,14 +256,39 @@ def send_safe(bot, chat_id, text, **kwargs):
         return None
 
 
+def send_photo_safe(bot, chat_id, caption=None, **kwargs):
+    """Отправляет картинку (с подписью или без). Возвращает True, если получилось."""
+    try:
+        with open(PHOTO_PATH, "rb") as photo:
+            bot.send_photo(chat_id, photo, caption=caption, **kwargs)
+        return True
+    except Exception:
+        log.exception("Не удалось отправить фото в чат %s", chat_id)
+        return False
+
+
 def send_report(bot, chat_id, sections, footer):
-    """Сначала красивый Markdown; если Telegram его не принял — обычный текст."""
+    """Картинка + отчёт одним сообщением. Если не вышло — запасные варианты."""
+    plain = render_plain(sections, footer)
+
+    if len(plain) <= CAPTION_LIMIT:
+        # 1) красивый Markdown в подписи к фото
+        if send_photo_safe(bot, chat_id, render_markdown(sections, footer), parse_mode="MarkdownV2"):
+            return
+        # 2) то же фото, но обычным текстом
+        if send_photo_safe(bot, chat_id, plain):
+            return
+    else:
+        # отчёт длиннее лимита подписи: фото отдельно, текст следом
+        send_photo_safe(bot, chat_id)
+
+    # запасной вариант: просто текст
     try:
         bot.send_message(chat_id, render_markdown(sections, footer), parse_mode="MarkdownV2")
         return
     except Exception:
         log.exception("MarkdownV2 не прошёл, отправляю обычным текстом")
-    send_safe(bot, chat_id, render_plain(sections, footer))
+    send_safe(bot, chat_id, plain)
 
 
 def webapp_url():
