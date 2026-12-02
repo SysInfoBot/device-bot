@@ -3,161 +3,292 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Системный отчёт</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #0f1218);
-    --card: var(--tg-theme-secondary-bg-color, #1a1f2b);
-    --text: var(--tg-theme-text-color, #ffffff);
-    --hint: var(--tg-theme-hint-color, #8b93a7);
-    --accent: var(--tg-theme-button-color, #3b82f6);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --bg: #000000;
+    --panel: #111111;       /* тёмные плиты */
+    --mid: #3b3b3b;        /* графитовые карточки со статистикой */
+    --light: #d0d0d0;      /* светло-серые карточки */
+    --white: #ffffff;
+    --dim: #9a9a9a;
+    --display: "Unbounded", "Montserrat", "Segoe UI", Arial, sans-serif;
+    --body: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
   html, body { margin: 0; padding: 0; }
   body {
-    min-height: 100vh;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh; background: var(--bg); color: var(--white);
+    font-family: var(--body); -webkit-font-smoothing: antialiased;
   }
   .wrap {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 24px 16px calc(28px + env(safe-area-inset-bottom));
+    max-width: 480px; margin: 0 auto;
+    padding: 10px 10px calc(24px + env(safe-area-inset-bottom));
+    display: grid; gap: 10px;
   }
-  .hero { text-align: center; margin-bottom: 20px; animation: fadeUp .5s ease both; }
-  .logo {
-    width: 72px; height: 72px; margin: 0 auto 14px;
-    border-radius: 22px;
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  svg.ast { width: 20px; height: 20px; flex: none; }
+
+  /* ---------- Общие детали ---------- */
+  .plate { background: var(--panel); border-radius: 28px; padding: 14px; --cut: var(--panel); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 2px 14px; }
+  h2 { margin: 0; font: 400 20px/1.2 var(--display); letter-spacing: -.01em; }
+  .tag {
+    background: var(--white); color: #111; border-radius: 999px;
+    padding: 8px 16px; font: 500 12px var(--body); white-space: nowrap;
+  }
+  .chrome { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* вырезанный угол с круглой кнопкой */
+  .bite {
+    position: absolute; top: -1px; right: -1px; width: 55px; height: 55px;
+    background: var(--cut); border-bottom-left-radius: 24px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 36px;
-    background: linear-gradient(135deg, var(--accent), #8b5cf6);
-    box-shadow: 0 10px 30px rgba(99, 102, 241, .35);
   }
-  h1 { margin: 0 0 6px; font-size: 24px; }
-  .sub { margin: 0; color: var(--hint); font-size: 15px; line-height: 1.4; }
-  .section-title {
-    margin: 20px 4px 8px;
-    font-size: 13px; font-weight: 600;
-    letter-spacing: .08em; text-transform: uppercase;
-    color: var(--hint);
+  .bite::before, .bite::after {
+    content: ""; position: absolute; width: 16px; height: 16px;
+    background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--cut) 16px);
   }
-  .cards { display: grid; gap: 8px; }
-  .card {
-    display: flex; align-items: center; gap: 14px;
-    padding: 12px 16px;
-    background: var(--card);
-    border-radius: 16px;
-    animation: fadeUp .5s ease both;
-    animation-delay: calc(var(--i) * 60ms + 100ms);
-  }
-  .icon {
-    flex: 0 0 42px; height: 42px;
-    border-radius: 12px;
+  .bite::before { right: calc(100% - 1px); top: 1px; }
+  .bite::after  { right: 1px; top: calc(100% - 1px); }
+  .ring {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #2b2b2b; color: #fff; margin: 0 0 4px 4px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 21px;
-    background: rgba(127, 127, 127, .15);
   }
-  .label { font-size: 13px; color: var(--hint); margin-bottom: 2px; }
-  .value { font-size: 16px; font-weight: 600; word-break: break-word; }
-  .value.muted { color: var(--hint); font-weight: 500; font-style: italic; }
+  .ring.white { background: #fff; color: #000; }
+
+  /* ---------- Верхний экран ---------- */
+  .hero { animation: rise .7s ease both; }
+  .lead { background: var(--white); color: #111; border-radius: 22px; padding: 20px 18px 16px; position: relative; }
+  .lead h1 { margin: 0 0 18px; padding-right: 36px; font: 400 21px/1.25 var(--display); letter-spacing: -.01em; }
+  .lead .row { display: flex; gap: 8px; }
+  .btn-dark {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center;
+    background: #555; color: #fff; border-radius: 999px; padding: 12px 18px;
+    font: 500 14px var(--body); text-decoration: none;
+  }
+  .btn-round {
+    flex: 0 0 44px; height: 44px; border-radius: 50%; background: #555; color: #fff;
+    display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; letter-spacing: 1px;
+  }
+  .lead .ast { position: absolute; right: 18px; top: 18px; color: #111; }
+
+  .notes { padding: 20px 8px 18px; display: grid; gap: 18px; }
+  .note { position: relative; padding-left: 26px; }
+  .note::before { content: ""; position: absolute; left: 4px; top: 12px; bottom: -18px; width: 1px; background: #666; }
+  .note:last-child::before { display: none; }
+  .note::after { content: ""; position: absolute; left: 0; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+  .note b { display: block; font: 400 19px/1.2 var(--display); margin-bottom: 6px; }
+  .note span { display: block; font-size: 13px; line-height: 1.5; color: var(--dim); }
+
+  .shot { position: relative; height: 320px; border-radius: 24px; overflow: hidden; background: #777; --cut: var(--panel); }
+  .shot .bite { top: 0; right: 0; width: 62px; height: 62px; border-bottom-left-radius: 26px; }
+  .shot .ring { width: 40px; height: 40px; margin: 0 0 6px 6px; }
+  .shot .ring svg.i { width: 20px; height: 20px; }
+  .title {
+    position: absolute; left: 0; bottom: 0; background: var(--panel);
+    border-top-right-radius: 26px; padding: 22px 22px 12px 4px; max-width: 86%;
+  }
+  .title::before, .title::after { content: ""; position: absolute; width: 26px; height: 26px;
+    background: radial-gradient(circle at 100% 0, transparent 25.5px, var(--panel) 26px); }
+  .title::before { left: 0; bottom: 100%; }
+  .title::after { left: calc(100% - 1px); bottom: 0; }
+  .title small { display: block; font: 300 15px var(--display); color: #fff; margin-bottom: 4px; }
+  .title strong { display: flex; align-items: center; gap: 10px; font: 400 25px/1.1 var(--display); letter-spacing: -.01em; }
+  .title .ast { color: #fff; width: 22px; height: 22px; }
+
+  /* ---------- Светлые карточки ---------- */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nc {
+    position: relative; background: var(--light); color: #111;
+    border-radius: 22px; padding: 18px 16px 16px; min-height: 108px;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+  }
+  .nc.wide { grid-column: 1 / -1; min-height: 92px; }
+  .nc .label { font-size: 12px; color: #555; padding-right: 36px; }
+  .nc .value { font: 500 15px/1.3 var(--body); word-break: break-word; }
+  .nc .value.muted { font-weight: 400; font-style: italic; color: #666; }
+  .nc h3 { margin: 0 0 6px; font: 500 15px/1.25 var(--body); padding-right: 30px; }
+  .nc.info h3 { min-height: 40px; padding-right: 46px; }
+  .nc p { margin: 0; font-size: 12.5px; line-height: 1.5; color: #333; }
+  .nc.info { justify-content: flex-start; min-height: 0; padding-top: 18px; }
+
+  /* ---------- Железо ---------- */
+  .stat-card { position: relative; background: var(--mid); border-radius: 22px; padding: 20px 18px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat-card > .ast { position: absolute; right: 14px; top: 12px; color: #fff; width: 16px; height: 16px; }
+  .stat .value { font: 300 30px/1.1 var(--display); letter-spacing: -.02em; word-break: break-word; }
+  .stat .value.muted { font: 400 13px/1.3 var(--body); font-style: italic; color: var(--dim); letter-spacing: 0; padding-top: 8px; }
+  .stat .value.sm { font: 400 16px/1.3 var(--display); }
+  .stat .label { font-size: 12px; color: #d4d4d4; margin: 8px 0 12px; line-height: 1.35; }
+  .track { position: relative; height: 9px; }
+  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: #7a7a7a; }
+  .track::after { content: ""; position: absolute; left: 0; top: 0; width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+  .band { position: relative; height: 120px; border-radius: 22px; overflow: hidden; background: #777; margin: 8px 0; }
+  .stack { display: grid; gap: 0; }
+
+  /* ---------- Отправка ---------- */
+  .send { background: var(--white); color: #111; border-radius: 28px; padding: 22px 18px 18px; position: relative; }
+  .send .ast { position: absolute; right: 18px; top: 20px; }
+  .send h2 { font-size: 19px; margin-bottom: 8px; padding-right: 36px; }
+  .send p { margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; color: #444; }
+  .notice { margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; background: #e6e6e6; font-size: 12.5px; line-height: 1.5; color: #222; }
   button {
-    width: 100%; margin-top: 22px; padding: 16px;
-    border: 0; border-radius: 14px;
-    font-size: 17px; font-weight: 600;
-    color: var(--accent-text); background: var(--accent);
-    cursor: pointer;
-    transition: transform .1s ease, opacity .2s ease;
+    position: relative; width: 100%; padding: 18px 68px 18px 24px; text-align: left;
+    border: 0; border-radius: 999px; background: #111; color: #fff;
+    font: 500 15px var(--body); cursor: pointer;
+    transition: transform .1s ease, background .2s ease;
   }
-  button:active { transform: scale(.98); }
-  button:disabled { opacity: .5; cursor: default; }
-  .notice {
-    margin-top: 16px; padding: 12px 14px;
-    border-radius: 12px;
-    background: rgba(245, 158, 11, .15);
-    color: #f59e0b;
-    font-size: 14px; line-height: 1.4;
+  button::after {
+    content: ""; position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 42px; height: 42px; border-radius: 50%; background: #fff
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E") center / 20px no-repeat;
   }
-  .status { margin-top: 12px; text-align: center; font-size: 14px; color: #ef4444; }
-  .privacy { margin-top: 18px; text-align: center; font-size: 13px; line-height: 1.4; color: var(--hint); }
-  .version { margin-top: 8px; text-align: center; font-size: 12px; color: var(--hint); opacity: .7; }
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero, .card { animation: none; }
-  }
+  button:active { transform: scale(.985); }
+  button:disabled { background: #8a8a8a; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .send button:focus-visible { outline-color: #000; }
+  .status { margin-top: 12px; text-align: center; font-size: 13px; color: #c62828; }
+  .version { text-align: center; font-size: 11px; color: #666; padding: 4px 0 0; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .hero { animation: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- хромированная жидкая поверхность -->
+      <linearGradient id="bands0" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="130" y2="260" spreadMethod="reflect">
+        <stop offset="0" stop-color="#050505"/><stop offset=".12" stop-color="#f4f4f4"/><stop offset=".22" stop-color="#6b6b6b"/>
+        <stop offset=".3" stop-color="#fdfdfd"/><stop offset=".4" stop-color="#1a1a1a"/><stop offset=".5" stop-color="#b8b8b8"/>
+        <stop offset=".6" stop-color="#ffffff"/><stop offset=".7" stop-color="#303030"/><stop offset=".82" stop-color="#d9d9d9"/>
+        <stop offset=".92" stop-color="#585858"/><stop offset="1" stop-color="#050505"/>
+      </linearGradient>
+      <linearGradient id="bands1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="190" y2="70" spreadMethod="reflect">
+        <stop offset="0" stop-color="#0a0a0a"/><stop offset=".15" stop-color="#e8e8e8"/><stop offset=".3" stop-color="#4a4a4a"/>
+        <stop offset=".45" stop-color="#ffffff"/><stop offset=".6" stop-color="#202020"/><stop offset=".78" stop-color="#cfcfcf"/>
+        <stop offset=".9" stop-color="#6a6a6a"/><stop offset="1" stop-color="#0a0a0a"/>
+      </linearGradient>
+      <filter id="chromeA" filterUnits="userSpaceOnUse" x="-200" y="-200" width="900" height="800" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.0075 0.012" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="260" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feGaussianBlur in="d" stdDeviation="0.6"/>
+      </filter>
+      <filter id="chromeB" filterUnits="userSpaceOnUse" x="-200" y="-200" width="900" height="800" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.02" numOctaves="2" seed="19" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="220" xChannelSelector="G" yChannelSelector="R" result="d"/>
+        <feGaussianBlur in="d" stdDeviation="0.5"/>
+      </filter>
+      <!-- хромированный шар -->
+      <linearGradient id="ballV" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fafafa"/><stop offset=".32" stop-color="#8e8e8e"/><stop offset=".47" stop-color="#0b0b0b"/>
+        <stop offset=".56" stop-color="#bcbcbc"/><stop offset=".8" stop-color="#ffffff"/><stop offset="1" stop-color="#5a5a5a"/>
+      </linearGradient>
+      <radialGradient id="ball" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
+      </radialGradient>
+      <symbol id="i-os" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.500"/><path d="M9 20h6M12 16v4"/></symbol>
+      <symbol id="i-arch" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.500"/><rect x="9.500" y="9.500" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+      <symbol id="i-platform" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.500l9 5 9-5"/><path d="M3 16.500l9 5 9-5"/></symbol>
+      <symbol id="i-browser" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.600 2.600 3.800 5.600 3.800 9S14.600 18.400 12 21c-2.600-2.600-3.800-5.600-3.800-9S9.400 5.600 12 3z"/></symbol>
+      <symbol id="i-tg" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.500L11.500 20l3-4.500L19 19 21 4z"/><path d="M9 13.500L21 4"/></symbol>
+      <symbol id="i-tz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 018 0v2.500"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3.500"/><path d="M12 8V4.500M9 13.500h.01M15 13.500h.01"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M8 9h2M14 15h2"/></symbol>
+    </defs>
+  </svg>
+
   <div class="wrap">
-    <div class="hero">
-      <div class="logo">📊</div>
-      <h1>Системный отчёт</h1>
-      <p class="sub">Вот что браузер Telegram рассказывает о вашем устройстве</p>
-    </div>
 
-    <div class="section-title">💻 Система</div>
-    <div class="cards">
-      <div class="card" style="--i:0">
-        <div class="icon">🖥</div>
-        <div><div class="label">Операционная система</div><div class="value" id="v-os">Определяю…</div></div>
+    <!-- ===== Верх ===== -->
+    <section class="plate hero">
+      <div class="lead">
+        <svg class="ast" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M1.500 12h21M4.600 4.600l14.800 14.800M19.400 4.600L4.600 19.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" fill="none"/></svg>
+        <h1>Что ваше устройство рассказывает Telegram</h1>
+        <div class="row">
+          <a class="btn-dark" href="#data">Смотреть данные</a>
+          <a class="btn-round" href="#privacy" aria-label="Что уйдёт боту">···</a>
+        </div>
       </div>
-      <div class="card" style="--i:1">
-        <div class="icon">🧬</div>
-        <div><div class="label">Архитектура</div><div class="value" id="v-arch">Определяю…</div></div>
-      </div>
-      <div class="card" style="--i:2">
-        <div class="icon">🧭</div>
-        <div><div class="label">Платформа</div><div class="value" id="v-platform">Определяю…</div></div>
-      </div>
-      <div class="card" style="--i:3">
-        <div class="icon">🌐</div>
-        <div><div class="label">Браузер</div><div class="value" id="v-browser">Определяю…</div></div>
-      </div>
-      <div class="card" style="--i:4">
-        <div class="icon">✈️</div>
-        <div><div class="label">Версия Telegram</div><div class="value" id="v-tg">Определяю…</div></div>
-      </div>
-      <div class="card" style="--i:5">
-        <div class="icon">🕒</div>
-        <div><div class="label">Часовой пояс</div><div class="value" id="v-tz">Определяю…</div></div>
-      </div>
-    </div>
 
-    <div class="section-title">🔧 Железо</div>
-    <div class="cards">
-      <div class="card" style="--i:6">
-        <div class="icon">⚙️</div>
-        <div><div class="label">Ядра процессора</div><div class="value" id="v-cores">Определяю…</div></div>
+      <div class="notes">
+        <div class="note"><b>10 параметров</b><span>Система, экран и железо — всё на одной странице.</span></div>
+        <div class="note"><b>Только по кнопке</b><span>Бот получит данные после вашего нажатия. Если система что-то скрыла, так и будет написано.</span></div>
       </div>
-      <div class="card" style="--i:7">
-        <div class="icon">🧠</div>
-        <div><div class="label">Оперативная память</div><div class="value" id="v-ram">Определяю…</div></div>
-      </div>
-      <div class="card" style="--i:8">
-        <div class="icon">📐</div>
-        <div><div class="label">Экран</div><div class="value" id="v-screen">Определяю…</div></div>
-      </div>
-      <div class="card" style="--i:9">
-        <div class="icon">🎞</div>
-        <div><div class="label">Частота обновления экрана</div><div class="value" id="v-hz">Измеряю…</div></div>
-      </div>
-    </div>
 
-    <div class="notice" id="notice" hidden>
-      Вы открыли страницу в обычном браузере. Данные показаны для проверки,
-      а отправить их можно только из Telegram — кнопкой в чате с ботом.
-    </div>
+      <div class="shot">
+        <svg class="chrome" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g filter="url(#chromeA)"><rect x="-200" y="-200" width="900" height="800" fill="url(#bands0)"/></g><circle cx="300" cy="236" r="52" fill="url(#ballV)"/><circle cx="300" cy="236" r="52" fill="url(#ball)"/><ellipse cx="284" cy="213" rx="15" ry="7" fill="#fff" opacity=".85" transform="rotate(-25 284 213)"/><circle cx="70" cy="70" r="16" fill="url(#ballV)"/><circle cx="70" cy="70" r="16" fill="url(#ball)"/><ellipse cx="65" cy="63" rx="4" ry="2" fill="#fff" opacity=".85" transform="rotate(-25 65 63)"/><circle cx="352" cy="60" r="10" fill="url(#ballV)"/><circle cx="352" cy="60" r="10" fill="url(#ball)"/><ellipse cx="349" cy="56" rx="3" ry="1" fill="#fff" opacity=".85" transform="rotate(-25 349 56)"/>
+</svg>
+        <a class="bite" href="#data" aria-label="К данным"><i class="ring white"><svg class="i"><use href="#i-down"/></svg></i></a>
+        <div class="title"><small>Telegram</small><strong>Системный отчёт<svg class="ast" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M1.500 12h21M4.600 4.600l14.800 14.800M19.400 4.600L4.600 19.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" fill="none"/></svg></strong></div>
+      </div>
+    </section>
 
-    <button id="btn" disabled>Собираю данные…</button>
-    <div class="status" id="status" hidden></div>
+    <!-- ===== Система ===== -->
+    <section class="plate" id="data">
+      <div class="head"><h2>Система</h2><span class="tag">6 параметров</span></div>
+      <div class="grid">
+        <div class="nc "><span class="bite"><i class="ring"><svg class="i"><use href="#i-os"/></svg></i></span><div class="label">Операционная система</div><div class="value" id="v-os">Определяю…</div></div>
+        <div class="nc "><span class="bite"><i class="ring"><svg class="i"><use href="#i-arch"/></svg></i></span><div class="label">Архитектура</div><div class="value" id="v-arch">Определяю…</div></div>
+        <div class="nc "><span class="bite"><i class="ring"><svg class="i"><use href="#i-platform"/></svg></i></span><div class="label">Платформа</div><div class="value" id="v-platform">Определяю…</div></div>
+        <div class="nc "><span class="bite"><i class="ring"><svg class="i"><use href="#i-browser"/></svg></i></span><div class="label">Браузер</div><div class="value" id="v-browser">Определяю…</div></div>
+        <div class="nc "><span class="bite"><i class="ring"><svg class="i"><use href="#i-tg"/></svg></i></span><div class="label">Версия Telegram</div><div class="value" id="v-tg">Определяю…</div></div>
+        <div class="nc "><span class="bite"><i class="ring"><svg class="i"><use href="#i-tz"/></svg></i></span><div class="label">Часовой пояс</div><div class="value" id="v-tz">Определяю…</div></div>
+      </div>
+    </section>
 
-    <p class="privacy">🔒 Данные уйдут только боту и только после нажатия кнопки.<br>Если что-то система скрыла — так и будет написано.</p>
+    <!-- ===== Железо ===== -->
+    <section class="plate">
+      <div class="head"><h2>Железо</h2><span class="tag">4 параметра</span></div>
+      <div class="stack">
+        <div class="stat-card">
+          <svg class="ast" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M1.500 12h21M4.600 4.600l14.800 14.800M19.400 4.600L4.600 19.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" fill="none"/></svg>
+          <div class="stat"><div class="value" id="v-cores">Определяю…</div><div class="label">Ядра процессора</div><div class="track"></div></div>
+          <div class="stat"><div class="value" id="v-ram">Определяю…</div><div class="label">Оперативная память</div><div class="track"></div></div>
+        </div>
+        <div class="band"><svg class="chrome" viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g filter="url(#chromeB)"><rect x="-200" y="-200" width="900" height="800" fill="url(#bands1)"/></g><circle cx="200" cy="65" r="40" fill="url(#ballV)"/><circle cx="200" cy="65" r="40" fill="url(#ball)"/><ellipse cx="188" cy="47" rx="11" ry="6" fill="#fff" opacity=".85" transform="rotate(-25 188 47)"/>
+</svg></div>
+        <div class="stat-card">
+          <svg class="ast" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M1.500 12h21M4.600 4.600l14.800 14.800M19.400 4.600L4.600 19.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" fill="none"/></svg>
+          <div class="stat"><div class="value" id="v-hz">Измеряю…</div><div class="label">Частота обновления экрана</div><div class="track"></div></div>
+          <div class="stat"><div class="value sm" id="v-screen">Определяю…</div><div class="label">Экран</div><div class="track"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Приватность ===== -->
+    <section class="plate" id="privacy">
+      <div class="head"><h2>Что уйдёт боту</h2><span class="tag">Приватность</span></div>
+      <div class="grid">
+        <div class="nc info"><span class="bite"><i class="ring"><svg class="i"><use href="#i-lock"/></svg></i></span><h3>Только по кнопке</h3><p>Пока вы не нажали «Отправить», ничего не уходит.</p></div>
+        <div class="nc info"><span class="bite"><i class="ring"><svg class="i"><use href="#i-bot"/></svg></i></span><h3>Только боту</h3><p>Данные получает бот из этого чата.</p></div>
+        <div class="nc info wide"><span class="bite"><i class="ring"><svg class="i"><use href="#i-eye"/></svg></i></span><h3>Без догадок</h3><p>Если система скрыла параметр, в отчёте будет написано «Скрыто системой».</p></div>
+      </div>
+    </section>
+
+    <!-- ===== Отправка ===== -->
+    <section class="send">
+      <svg class="ast" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M1.500 12h21M4.600 4.600l14.800 14.800M19.400 4.600L4.600 19.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" fill="none"/></svg>
+      <h2>Всё готово?</h2>
+      <p>Проверьте данные выше и отправьте их боту в чат.</p>
+      <div class="notice" id="notice" hidden>Вы открыли страницу в обычном браузере. Данные показаны для проверки, а отправить их можно только из Telegram — кнопкой в чате с ботом.</div>
+      <button id="btn" disabled>Собираю данные…</button>
+      <div class="status" id="status" hidden></div>
+    </section>
+
     <div class="version" id="version"></div>
   </div>
 
@@ -167,7 +298,7 @@
 
   var APP_VERSION = "2.0";
   var HIDDEN = "Скрыто системой";
-  var SEND_LABEL = "📤 Отправить в чат";
+  var SEND_LABEL = "Отправить в чат";
   var tg = (window.Telegram && window.Telegram.WebApp) || null;
   var inTelegram = !!(tg && tg.platform && tg.platform !== "unknown");
   var payload = { v: APP_VERSION };
@@ -418,7 +549,7 @@
     put("v-tz", tzText(d));
     put("v-cores", d.cores ? String(d.cores) : null);
     put("v-ram", d.ram ? (d.ram >= 8 ? "8 ГБ или больше" : d.ram + " ГБ") : null);
-    put("v-screen", d.screen ? d.screen + (d.pixelRatio ? "  ·  ×" + d.pixelRatio : "") : null);
+    put("v-screen", d.screen ? d.screen + (d.pixelRatio ? ", плотность ×" + d.pixelRatio : "") : null);
     if ("refreshRate" in d) put("v-hz", d.refreshRate ? d.refreshRate + " Гц" : null);   // пока меряем — «Измеряю…»
   }
 
